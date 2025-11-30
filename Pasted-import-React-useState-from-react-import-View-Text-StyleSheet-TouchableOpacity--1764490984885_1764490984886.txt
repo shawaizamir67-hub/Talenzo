@@ -1,0 +1,124 @@
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  FlatList,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+
+interface ChatPreview {
+  id: string;
+  name: string;
+  lastMessage: string;
+  time: string;
+}
+
+export default function ChatsScreen({ navigation }: any) {
+  // TEMP MOCK — Firebase version comes next
+  const [chats] = useState<ChatPreview[]>([
+    {
+      id: "1",
+      name: "Aisha",
+      lastMessage: "Thanks for the meal! ❤️",
+      time: "2m ago",
+    },
+    {
+      id: "2",
+      name: "Hassan",
+      lastMessage: "Let me know when you're free.",
+      time: "1h ago",
+    },
+    {
+      id: "3",
+      name: "Lina",
+      lastMessage: "I'll mow the lawn tomorrow!",
+      time: "Yesterday",
+    },
+  ]);
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.header}>Your Circle</Text>
+
+      <FlatList
+        data={chats}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={styles.chatCard}
+            onPress={() =>
+              navigation.navigate("ChatRoom", {
+                name: item.name,
+                chatId: item.id,
+              })
+            }
+          >
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{item.name[0]}</Text>
+            </View>
+
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.lastMsg}>{item.lastMessage}</Text>
+            </View>
+
+            <Text style={styles.time}>{item.time}</Text>
+
+            <Ionicons name="chevron-forward" size={20} color="#888" />
+          </TouchableOpacity>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#fff",
+    padding: 18,
+  },
+  header: {
+    fontSize: 28,
+    fontWeight: "700",
+    color: "#000",
+    marginBottom: 10,
+  },
+  chatCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#42A5F5",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 14,
+  },
+  avatarText: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  name: {
+    fontSize: 17,
+    fontWeight: "600",
+    color: "#000",
+  },
+  lastMsg: {
+    fontSize: 13,
+    color: "#555",
+  },
+  time: {
+    fontSize: 12,
+    color: "#999",
+    marginRight: 10,
+  },
+});

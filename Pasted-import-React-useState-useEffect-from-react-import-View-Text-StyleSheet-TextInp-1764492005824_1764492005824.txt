@@ -1,0 +1,232 @@
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
+import { auth, db, googleProvider, microsoftProvider } from "../firebase/firebaseConfig";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
+  onAuthStateChanged,
+  signInWithPopup,
+} from "firebase/auth";
+import { setDoc, doc } from "firebase/firestore";
+
+export default function AuthScreen({ onLogin }) {
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [isLogin, setIsLogin] = useState(true);
+
+  // Listen to logged-in user
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        if (user.emailVerified) {
+          onLogin();
+        } else {
+          Alert.alert("Verify Email", "Check your email to verify your account.");
+        }
+      }
+      setLoading(false);
+    });
+
+    return unsub;
+  }, []);
+
+  const handleEmailAuth = async () => {
+    if (!email || !pass) return Alert.alert("Fill all fields");
+
+    try {
+      if (isLogin) {
+        const user = await signInWithEmailAndPassword(auth, email, pass);
+
+        if (!user.user.emailVerified) {
+          Alert.alert("Verify Email", "We sent you a verification email.");
+          await sendEmailVerification(user.user);
+          return;
+        }
+
+        onLogin();
+      } else {
+        const user = await createUserWithEmailAndPassword(auth, email, pass);
+
+        await sendEmailVerification(user.user);
+
+        // Create user document
+        await setDoc(doc(db, "users", user.user.uid), {
+          email,
+          giveSkills: [],
+          needSkills: [],
+          radius: 10,
+          createdAt: Date.now(),
+        });
+
+        Alert.alert("Verify Email", "Check your email to verify your account.");
+      }
+    } catch (e: any) {
+      Alert.alert("Auth Error", e.message);
+    }
+  };
+
+  // Google Sign-in
+  const loginWithGoogle = async () => {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      onLogin();
+    } catch (e) {
+      Alert.alert("Google Error", e.message);
+    }
+  };
+
+  // Outlook / Hotmail login
+  const loginWithMicrosoft = async () => {
+    try {
+      const result = await signInWithPopup(auth, microsoftProvider);
+      onLogin();
+    } catch (e) {
+      Alert.alert("Microsoft Error", e.message);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#42A5F5" />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Talenzo</Text>
+      <Text style={styles.subtitle}>Talent to Talent, build a community.</Text>
+
+      {/* Email Input */}
+      <TextInput
+        value={email}
+        onChangeText={setEmail}
+        placeholder="Email"
+        placeholderTextColor="#777"
+        style={styles.input}
+      />
+
+      {/* Password Input */}
+      <TextInput
+        value={pass}
+        onChangeText={setPass}
+        placeholder="Password"
+        placeholderTextColor="#777"
+        secureTextEntry
+        style={styles.input}
+      />
+
+      {/* Email Login Button */}
+      <TouchableOpacity style={styles.btn} onPress={handleEmailAuth}>
+        <Text style={styles.btnTxt}>
+          {isLogin ? "Login" : "Create Account"}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={() => setIsLogin(!isLogin)}>
+        <Text style={styles.switch}>
+          {isLogin ? "Create new account" : "Already have an account?"}
+        </Text>
+      </TouchableOpacity>
+
+      {/* Google Login */}
+      <TouchableOpacity style={styles.googleBtn} onPress={loginWithGoogle}>
+        <Text style={styles.googleTxt}>Continue with Google</Text>
+      </TouchableOpacity>
+
+      {/* Microsoft Login */}
+      <TouchableOpacity style={styles.msBtn} onPress={loginWithMicrosoft}>
+        <Text style={styles.msTxt}>Continue with Hotmail / Outlook</Text>
+      </TouchableOpacity>
+
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    backgroundColor: "#000",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  container: {
+    flex: 1,
+    backgroundColor: "#000",
+    padding: 28,
+    justifyContent: "center",
+  },
+  title: {
+    fontSize: 48,
+    color: "#42A5F5",
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  subtitle: {
+    color: "#FFA726",
+    textAlign: "center",
+    fontSize: 16,
+    marginBottom: 40,
+  },
+  input: {
+    backgroundColor: "#222",
+    color: "#fff",
+    padding: 14,
+    borderRadius: 10,
+    marginBottom: 10,
+    fontSize: 16,
+  },
+  btn: {
+    backgroundColor: "#42A5F5",
+    padding: 14,
+    borderRadius: 10,
+    marginTop: 10,
+    alignItems: "center",
+  },
+  btnTxt: {
+    color: "#fff",
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  switch: {
+    textAlign: "center",
+    color: "#FFA726",
+    marginVertical: 14,
+    fontSize: 14,
+  },
+  googleBtn: {
+    backgroundColor: "#fff",
+    padding: 14,
+    borderRadius: 10,
+    marginTop: 10,
+    alignItems: "center",
+  },
+  googleTxt: {
+    color: "#000",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  msBtn: {
+    backgroundColor: "#0078D4",
+    padding: 14,
+    borderRadius: 10,
+    marginTop: 10,
+    alignItems: "center",
+  },
+  msTxt: {
+    color: "#fff",
+    fontWeight: "600",
+    fontSize: 15,
+  },
+});

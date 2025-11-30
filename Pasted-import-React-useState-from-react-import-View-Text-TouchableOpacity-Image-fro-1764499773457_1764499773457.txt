@@ -1,0 +1,110 @@
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Image,
+} from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { db, auth, storage } from "../firebase/firebaseConfig";
+import {
+  setDoc,
+  doc,
+  serverTimestamp,
+} from "firebase/firestore";
+import {
+  ref,
+  uploadBytes,
+  getDownloadURL,
+} from "firebase/storage";
+
+export default function VerifyIDScreen() {
+  const [idPhoto, setIdPhoto] = useState("");
+  const [uploading, setUploading] = useState(false);
+
+  async function pickImage() {
+    const res = await ImagePicker.launchImageLibraryAsync({
+      quality: 1,
+      allowsEditing: true,
+    });
+
+    if (!res.cancelled) {
+      setIdPhoto(res.uri);
+    }
+  }
+
+  async function submit() {
+    if (!idPhoto) return alert("Upload your ID first!");
+
+    setUploading(true);
+
+    const uid = auth.currentUser.uid;
+    const imgRef = ref(storage, `idUploads/${uid}.jpg`);
+
+    const img = await fetch(idPhoto);
+    const bytes = await img.blob();
+    await uploadBytes(imgRef, bytes);
+
+    const url = await getDownloadURL(imgRef);
+
+    await setDoc(doc(db, "verificationRequests", uid), {
+      userId: uid,
+      name: auth.currentUser.displayName || "",
+      email: auth.currentUser.email,
+      idImageUrl: url,
+      photoUrl: auth.currentUser.photoURL || "",
+      status: "pending",
+      timestamp: Date.now(),
+    });
+
+    setUploading(false);
+    alert("Verification request submitted.");
+  }
+
+  return (
+    <View style={{ padding: 25 }}>
+      <Text style={{ fontSize: 26, fontWeight: "800" }}>
+        ID Verification
+      </Text>
+
+      <Text style={{ marginTop: 10 }}>
+        Upload a government-issued ID (driver's license, passport, etc.)
+      </Text>
+
+      <TouchableOpacity
+        onPress={pickImage}
+        style={{
+          marginTop: 20,
+          padding: 20,
+          backgroundColor: "#e5e5e5",
+          borderRadius: 10,
+          alignItems: "center",
+        }}
+      >
+        {idPhoto ? (
+          <Image
+            source={{ uri: idPhoto }}
+            style={{ width: 200, height: 120, borderRadius: 8 }}
+          />
+        ) : (
+          <Text>Tap to upload ID</Text>
+        )}
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={submit}
+        disabled={uploading}
+        style={{
+          marginTop: 25,
+          backgroundColor: "#42A5F5",
+          padding: 15,
+          borderRadius: 10,
+        }}
+      >
+        <Text style={{ color: "#fff", fontWeight: "700", textAlign: "center" }}>
+          {uploading ? "Uploading..." : "Submit Verification"}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}

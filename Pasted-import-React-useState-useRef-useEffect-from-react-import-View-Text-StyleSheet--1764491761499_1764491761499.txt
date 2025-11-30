@@ -1,0 +1,158 @@
+import React, { useState, useRef, useEffect } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  FlatList,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+
+interface Message {
+  id: string;
+  text: string;
+  sender: "me" | "them";
+}
+
+export default function ChatRoomScreen({ route }: any) {
+  const { name } = route.params;
+
+  const [messages, setMessages] = useState<Message[]>([
+    { id: "1", text: "Hey! Thanks again for the haircut!", sender: "me" },
+    { id: "2", text: "Of course! The food was amazing 😍", sender: "them" },
+  ]);
+
+  const [input, setInput] = useState("");
+  const flatListRef = useRef(null);
+
+  const sendMessage = () => {
+    if (!input.trim()) return;
+
+    const newMsg: Message = {
+      id: Date.now().toString(),
+      text: input.trim(),
+      sender: "me",
+    };
+
+    setMessages([...messages, newMsg]);
+    setInput("");
+  };
+
+  useEffect(() => {
+    setTimeout(() => {
+      if (flatListRef.current)
+        (flatListRef.current as any).scrollToEnd({ animated: true });
+    }, 100);
+  }, [messages]);
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: "#fff" }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <View style={styles.header}>
+        <Text style={styles.headerText}>{name}</Text>
+      </View>
+
+      <FlatList
+        ref={flatListRef}
+        style={{ padding: 18 }}
+        data={messages}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View
+            style={[
+              styles.bubble,
+              item.sender === "me" ? styles.meBubble : styles.themBubble,
+            ]}
+          >
+            <Text
+              style={[
+                styles.bubbleText,
+                item.sender === "me"
+                  ? styles.meBubbleText
+                  : styles.themBubbleText,
+              ]}
+            >
+              {item.text}
+            </Text>
+          </View>
+        )}
+      />
+
+      <View style={styles.inputRow}>
+        <TextInput
+          style={styles.input}
+          placeholder="Message..."
+          placeholderTextColor="#999"
+          value={input}
+          onChangeText={setInput}
+        />
+
+        <TouchableOpacity onPress={sendMessage} style={styles.sendBtn}>
+          <Ionicons name="send" size={20} color="#fff" />
+        </TouchableOpacity>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    padding: 16,
+    backgroundColor: "#42A5F5",
+  },
+  headerText: {
+    color: "#fff",
+    fontSize: 20,
+    fontWeight: "700",
+  },
+  bubble: {
+    padding: 12,
+    borderRadius: 16,
+    marginBottom: 10,
+    maxWidth: "80%",
+  },
+  meBubble: {
+    alignSelf: "flex-end",
+    backgroundColor: "#42A5F5",
+    borderBottomRightRadius: 0,
+  },
+  themBubble: {
+    alignSelf: "flex-start",
+    backgroundColor: "#eee",
+    borderBottomLeftRadius: 0,
+  },
+  meBubbleText: {
+    color: "#fff",
+  },
+  themBubbleText: {
+    color: "#000",
+  },
+  inputRow: {
+    flexDirection: "row",
+    padding: 12,
+    borderTopWidth: 1,
+    borderColor: "#eee",
+  },
+  input: {
+    flex: 1,
+    backgroundColor: "#f5f5f5",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: "#000",
+  },
+  sendBtn: {
+    backgroundColor: "#FFA726",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 8,
+  },
+});

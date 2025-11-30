@@ -1,0 +1,118 @@
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  FlatList,
+  Alert,
+} from "react-native";
+import { saveSkills, loadSkills } from "../firebase/skillService";
+
+export default function GetSkillScreen() {
+  const [skills, setSkills] = useState<string[]>([]);
+  const [input, setInput] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      const loaded = await loadSkills("need");
+      setSkills(loaded);
+    })();
+  }, []);
+
+  const watchAd = async () => {
+    return new Promise((resolve) => {
+      Alert.alert(
+        "Watch Ad",
+        "Simulating a 10–30 sec rewarded ad…",
+        [{ text: "OK", onPress: resolve }]
+      );
+    });
+  };
+
+  const handleAddSkill = async () => {
+    if (!input.trim()) return;
+
+    if (skills.length >= 3 && skills.length < 10) {
+      await watchAd();
+    }
+
+    if (skills.length >= 10) {
+      Alert.alert(
+        "Limit Reached",
+        "Unlock unlimited needs for $2.99",
+        [{ text: "OK" }]
+      );
+      return;
+    }
+
+    const updated = [...skills, input.trim()];
+    setSkills(updated);
+    setInput("");
+
+    // SAVE TO FIREBASE
+    await saveSkills("need", updated);
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.header}>Get a Skill</Text>
+      <Text style={styles.subHeader}>Add what you want in exchange.</Text>
+
+      <TextInput
+        style={styles.input}
+        value={input}
+        onChangeText={setInput}
+        placeholder="e.g. Haircut, Lawn Mowing..."
+        placeholderTextColor="#888"
+      />
+
+      <TouchableOpacity style={styles.addBtn} onPress={handleAddSkill}>
+        <Text style={styles.addBtnText}>Add Need</Text>
+      </TouchableOpacity>
+
+      <FlatList
+        data={skills}
+        keyExtractor={(item, index) => index.toString()}
+        contentContainerStyle={{ paddingTop: 20 }}
+        renderItem={({ item }) => (
+          <View style={styles.skillItem}>
+            <Text style={styles.skillText}>{item}</Text>
+          </View>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 20, backgroundColor: "#fff" },
+  header: { fontSize: 28, fontWeight: "700", color: "#000" },
+  subHeader: { marginTop: 5, fontSize: 16, color: "#555" },
+  input: {
+    marginTop: 20,
+    backgroundColor: "#f2f2f2",
+    padding: 12,
+    borderRadius: 12,
+    fontSize: 16,
+    color: "#000",
+  },
+  addBtn: {
+    backgroundColor: "#42A5F5",
+    padding: 14,
+    borderRadius: 10,
+    marginTop: 12,
+    alignItems: "center",
+  },
+  addBtnText: { fontSize: 16, color: "#fff", fontWeight: "600" },
+  skillItem: {
+    backgroundColor: "#fff1e0",
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 10,
+    borderLeftWidth: 4,
+    borderLeftColor: "#FFA726",
+  },
+  skillText: { fontSize: 16, color: "#000" },
+});

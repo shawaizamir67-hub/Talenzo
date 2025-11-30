@@ -1,0 +1,84 @@
+import React, { useEffect, useState } from "react";
+import { db } from "./firebaseConfig";
+import {
+  collection,
+  getDocs,
+} from "firebase/firestore";
+import { sendAdminMessage, broadcastMessage } from "./adminMessageService";
+
+export default function AdminMessaging() {
+  const [users, setUsers] = useState([]);
+  const [selectedUser, setSelectedUser] = useState("");
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  async function loadUsers() {
+    const snap = await getDocs(collection(db, "users"));
+    setUsers(snap.docs.map((u) => ({ id: u.id, ...u.data() })));
+  }
+
+  async function send() {
+    if (!selectedUser) return alert("Select a user");
+    await sendAdminMessage(selectedUser, title, body);
+    alert("Message sent!");
+  }
+
+  async function broadcast() {
+    const ids = users.map((u) => u.id);
+    await broadcastMessage(title, body, ids);
+    alert("Broadcast sent!");
+  }
+
+  return (
+    <div style={{ padding: 25 }}>
+      <h1>Send Admin Message</h1>
+
+      <label>Select User:</label>
+      <select
+        onChange={(e) => setSelectedUser(e.target.value)}
+        style={{ marginLeft: 10 }}
+      >
+        <option>Select user</option>
+        {users.map((u) => (
+          <option key={u.id} value={u.id}>
+            {u.name} ({u.email})
+          </option>
+        ))}
+      </select>
+
+      <br /><br />
+
+      <input
+        type="text"
+        placeholder="Message Title"
+        onChange={(e) => setTitle(e.target.value)}
+        style={{ width: "50%", padding: 8 }}
+      />
+
+      <br /><br />
+
+      <textarea
+        placeholder="Message Body"
+        onChange={(e) => setBody(e.target.value)}
+        style={{ width: "50%", height: 120, padding: 8 }}
+      />
+
+      <br /><br />
+
+      <button onClick={send} style={{ padding: 10 }}>
+        Send to User
+      </button>
+
+      <button
+        onClick={broadcast}
+        style={{ padding: 10, marginLeft: 20 }}
+      >
+        Broadcast to All Users
+      </button>
+    </div>
+  );
+}

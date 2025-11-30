@@ -1,0 +1,129 @@
+import React, { useEffect, useRef } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Animated,
+  Image,
+} from "react-native";
+
+export default function MatchPopupScreen({ route, navigation }) {
+  const { matchUser } = route.params;
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.6)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 5,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
+  return (
+    <View style={styles.container}>
+      <Animated.View
+        style={[
+          styles.popup,
+          {
+            opacity: fadeAnim,
+            transform: [{ scale: scaleAnim }],
+          },
+        ]}
+      >
+        <Text style={styles.matchTitle}>It's a Match! 🎉</Text>
+
+        <Image
+          source={{ uri: matchUser.photoUrl || "https://via.placeholder.com/300" }}
+          style={styles.photo}
+        />
+
+        <Text style={styles.name}>{matchUser.name || "New User"}</Text>
+
+        <TouchableOpacity
+          style={styles.msgBtn}
+          onPress={() => {
+            navigation.replace("ChatRoom", {
+              name: matchUser.name,
+              chatId: matchUser.id,
+              otherId: matchUser.id,
+            });
+          }}
+        >
+          <Text style={styles.msgTxt}>Message Now</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.laterBtn}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.laterTxt}>Maybe Later</Text>
+        </TouchableOpacity>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.85)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  popup: {
+    width: "80%",
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 20,
+    alignItems: "center",
+  },
+  matchTitle: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#42A5F5",
+    marginBottom: 10,
+    textShadowColor: "#42A5F5",
+    textShadowRadius: 10,
+  },
+  photo: {
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    marginTop: 5,
+  },
+  name: {
+    marginTop: 12,
+    fontSize: 20,
+    fontWeight: "700",
+  },
+  msgBtn: {
+    backgroundColor: "#42A5F5",
+    paddingVertical: 12,
+    paddingHorizontal: 40,
+    borderRadius: 12,
+    marginTop: 18,
+  },
+  msgTxt: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 16,
+  },
+  laterBtn: {
+    marginTop: 10,
+    paddingVertical: 8,
+  },
+  laterTxt: {
+    fontSize: 15,
+    color: "#555",
+  },
+});

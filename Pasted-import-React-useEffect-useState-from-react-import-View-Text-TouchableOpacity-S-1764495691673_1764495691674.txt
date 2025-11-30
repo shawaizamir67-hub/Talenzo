@@ -1,0 +1,105 @@
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+} from "react-native";
+import {
+  getBoostStatus,
+  applyFreeBoost,
+  applySuperBoost,
+  isBoostActive,
+  getBoostExpiry,
+} from "../firebase/boostService";
+import { timeAgo } from "../utils/timeAgo";
+
+export default function BoostScreen() {
+  const [data, setData] = useState<any>(null);
+
+  useEffect(() => {
+    loadStatus();
+  }, []);
+
+  async function loadStatus() {
+    const d = await getBoostStatus();
+    setData(d);
+  }
+
+  const handleFreeBoost = async () => {
+    if (isBoostActive(data))
+      return Alert.alert("Boost already active!");
+
+    const result = await applyFreeBoost();
+    Alert.alert("Boost Activated!", "You are boosted for 30 minutes.");
+    loadStatus();
+  };
+
+  const handleSuperBoost = async () => {
+    const result = await applySuperBoost();
+    Alert.alert("Super Boost Activated!", "You are boosted for 24 hours.");
+    loadStatus();
+  };
+
+  if (!data) return null;
+
+  const active = isBoostActive(data);
+  const expiry = getBoostExpiry(data);
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Boost Your Profile</Text>
+
+      {active ? (
+        <View style={styles.activeBox}>
+          <Text style={styles.activeTxt}>🔥 Boost Active!</Text>
+          <Text style={styles.expTxt}>
+            expires {timeAgo(expiry).replace("ago", "")}
+          </Text>
+        </View>
+      ) : (
+        <Text style={styles.sub}>No boost active</Text>
+      )}
+
+      <TouchableOpacity style={styles.freeBtn} onPress={handleFreeBoost}>
+        <Text style={styles.btnTxt}>Free Boost (Watch Ad)</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.superBtn} onPress={handleSuperBoost}>
+        <Text style={styles.btnTxt}>Super Boost — $1.99</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 20, flex: 1 },
+  title: {
+    fontSize: 26,
+    fontWeight: "800",
+    marginBottom: 20,
+  },
+  sub: { color: "#777", marginBottom: 20 },
+  freeBtn: {
+    backgroundColor: "#42A5F5",
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 20,
+  },
+  superBtn: {
+    backgroundColor: "#F57C00",
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 20,
+  },
+  btnTxt: { color: "#fff", textAlign: "center", fontWeight: "700" },
+  activeBox: {
+    padding: 15,
+    backgroundColor: "#e0f2ff",
+    borderRadius: 10,
+    marginBottom: 20,
+  },
+  activeTxt: { fontWeight: "800", fontSize: 18, color: "#42A5F5" },
+  expTxt: { color: "#555", marginTop: 5 },
+});

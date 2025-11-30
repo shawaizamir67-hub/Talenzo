@@ -1,0 +1,129 @@
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  Alert
+} from "react-native";
+import { auth, db } from "../firebase/firebaseConfig";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword
+} from "firebase/auth";
+import { setDoc, doc } from "firebase/firestore";
+
+export default function AuthScreen({ onLogin }) {
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
+  const [isLogin, setIsLogin] = useState(true);
+
+  const handleAuth = async () => {
+    if (!email || !pass) return Alert.alert("Fill all fields");
+
+    try {
+      if (isLogin) {
+        await signInWithEmailAndPassword(auth, email, pass);
+        onLogin();
+      } else {
+        const user = await createUserWithEmailAndPassword(auth, email, pass);
+
+        await setDoc(doc(db, "users", user.user.uid), {
+          email,
+          giveSkills: [],
+          needSkills: [],
+          radius: 10,
+          createdAt: Date.now()
+        });
+
+        onLogin();
+      }
+    } catch (e) {
+      Alert.alert("Error", e.message);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Talenzo</Text>
+      <Text style={styles.subtitle}>
+        Talent to Talent, build a community.
+      </Text>
+
+      <TextInput
+        value={email}
+        onChangeText={setEmail}
+        placeholder="Email"
+        style={styles.input}
+        placeholderTextColor="#777"
+      />
+
+      <TextInput
+        value={pass}
+        onChangeText={setPass}
+        placeholder="Password"
+        secureTextEntry
+        style={styles.input}
+        placeholderTextColor="#777"
+      />
+
+      <TouchableOpacity style={styles.btn} onPress={handleAuth}>
+        <Text style={styles.btnTxt}>
+          {isLogin ? "Login" : "Create Account"}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={() => setIsLogin(!isLogin)}>
+        <Text style={styles.switch}>
+          {isLogin ? "Create new account" : "Already have an account?"}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#000",
+    justifyContent: "center",
+    padding: 30
+  },
+  title: {
+    fontSize: 46,
+    color: "#42A5F5",
+    fontWeight: "bold",
+    textAlign: "center"
+  },
+  subtitle: {
+    fontSize: 16,
+    color: "#FFA726",
+    textAlign: "center",
+    marginBottom: 40
+  },
+  input: {
+    backgroundColor: "#222",
+    color: "#fff",
+    padding: 14,
+    borderRadius: 10,
+    marginBottom: 14
+  },
+  btn: {
+    backgroundColor: "#42A5F5",
+    padding: 14,
+    borderRadius: 10,
+    alignItems: "center"
+  },
+  btnTxt: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600"
+  },
+  switch: {
+    marginTop: 15,
+    color: "#FFA726",
+    textAlign: "center",
+    fontSize: 14
+  }
+});

@@ -1,0 +1,87 @@
+import React, { useEffect, useState } from "react";
+import { db } from "./firebaseConfig";
+import { collection, getDocs, updateDoc, doc, deleteDoc } from "firebase/firestore";
+
+export default function Dashboard() {
+  const [users, setUsers] = useState([]);
+  const [reports, setReports] = useState([]);
+
+  useEffect(() => {
+    loadUsers();
+    loadReports();
+  }, []);
+
+  async function loadUsers() {
+    const snap = await getDocs(collection(db, "users"));
+    setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }
+
+  async function loadReports() {
+    const snap = await getDocs(collection(db, "reports"));
+    setReports(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }
+
+  async function banUser(id) {
+    await updateDoc(doc(db, "users", id), { banned: true });
+    alert("User banned.");
+    loadUsers();
+  }
+
+  async function unbanUser(id) {
+    await updateDoc(doc(db, "users", id), { banned: false });
+    alert("User unbanned.");
+    loadUsers();
+  }
+
+  async function deleteUser(id) {
+    await deleteDoc(doc(db, "users", id));
+    alert("User deleted.");
+    loadUsers();
+  }
+
+  return (
+    <div style={{ padding: 20 }}>
+      <h1>Talenzo Admin Dashboard</h1>
+
+      <h2>All Users</h2>
+      <table border="1" cellPadding="8">
+        <tbody>
+          {users.map((u) => (
+            <tr key={u.id}>
+              <td>{u.name}</td>
+              <td>{u.email}</td>
+              <td>{u.giveSkills?.join(", ")}</td>
+              <td>{u.ratingAverage}</td>
+              <td>{u.banned ? "🚫 Banned" : "Active"}</td>
+              <td>
+                {!u.banned ? (
+                  <button onClick={() => banUser(u.id)}>Ban</button>
+                ) : (
+                  <button onClick={() => unbanUser(u.id)}>Unban</button>
+                )}
+                <button onClick={() => deleteUser(u.id)}>Delete</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Reports</h2>
+      <table border="1" cellPadding="8">
+        <tbody>
+          {reports.map((r) => (
+            <tr key={r.id}>
+              <td>{r.reportedUserName}</td>
+              <td>{r.reason}</td>
+              <td>{r.details}</td>
+              <td>
+                <button onClick={() => banUser(r.reportedUserId)}>Ban User</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+    </div>
+  );
+}

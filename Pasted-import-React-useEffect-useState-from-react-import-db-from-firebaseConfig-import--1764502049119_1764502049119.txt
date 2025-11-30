@@ -1,0 +1,149 @@
+import React, { useEffect, useState } from "react";
+import { db } from "./firebaseConfig";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
+
+export default function SuperAdminPanel() {
+  const [settings, setSettings] = useState({});
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function load() {
+    const snap = await getDoc(doc(db, "global", "systemSettings"));
+    setSettings(snap.data());
+  }
+
+  async function save() {
+    await updateDoc(doc(db, "global", "systemSettings"), settings);
+    alert("Settings updated!");
+  }
+
+  function handleChange(key, value) {
+    setSettings({ ...settings, [key]: value });
+  }
+
+  return (
+    <div style={{ padding: 25 }}>
+      <h1>Super Admin – System Control Center</h1>
+      <p>Modify global app behavior instantly.</p>
+
+      <h3>Feature Toggles</h3>
+
+      <label>
+        <input
+          type="checkbox"
+          checked={settings.allowSignups}
+          onChange={(e) => handleChange("allowSignups", e.target.checked)}
+        />
+        Allow New Signups
+      </label>
+      <br />
+
+      <label>
+        <input
+          type="checkbox"
+          checked={settings.allowMessaging}
+          onChange={(e) => handleChange("allowMessaging", e.target.checked)}
+        />
+        Allow Messaging
+      </label>
+      <br />
+
+      <label>
+        <input
+          type="checkbox"
+          checked={settings.allowUploads}
+          onChange={(e) => handleChange("allowUploads", e.target.checked)}
+        />
+        Allow Image/Video Uploads
+      </label>
+      <br />
+
+      <label>
+        <input
+          type="checkbox"
+          checked={settings.adsEnabled}
+          onChange={(e) => handleChange("adsEnabled", e.target.checked)}
+        />
+        Enable Ads
+      </label>
+      <br /><br />
+
+      <h3>Ad Settings</h3>
+      <input
+        type="number"
+        value={settings.adFrequency}
+        onChange={(e) => handleChange("adFrequency", parseInt(e.target.value))}
+      />
+      <span> = Ads frequency per match</span>
+
+      <h3>Talent Limits</h3>
+      <input
+        type="number"
+        value={settings.maxTalentsFree}
+        onChange={(e) => handleChange("maxTalentsFree", parseInt(e.target.value))}
+      />
+      <span> Free Talent Slots</span>
+      <br />
+      <input
+        type="number"
+        value={settings.maxTotalTalents}
+        onChange={(e) => handleChange("maxTotalTalents", parseInt(e.target.value))}
+      />
+      <span> Max Total Talents Allowed</span>
+
+      <h3>Risk Settings</h3>
+      <label>Review Threshold</label>
+      <input
+        type="number"
+        value={settings.riskReviewThreshold}
+        onChange={(e) => handleChange("riskReviewThreshold", parseInt(e.target.value))}
+      />
+      <br />
+
+      <label>Intervention Threshold</label>
+      <input
+        type="number"
+        value={settings.riskInterventionThreshold}
+        onChange={(e) => handleChange("riskInterventionThreshold", parseInt(e.target.value))}
+      />
+      <br />
+
+      <label>Auto Ban Threshold</label>
+      <input
+        type="number"
+        value={settings.riskBanThreshold}
+        onChange={(e) => handleChange("riskBanThreshold", parseInt(e.target.value))}
+      />
+      <br />
+
+      <h3>System Mode</h3>
+
+      <label>
+        <input
+          type="checkbox"
+          checked={settings.maintenanceMode}
+          onChange={(e) => handleChange("maintenanceMode", e.target.checked)}
+        />
+        Maintenance Mode
+      </label>
+      <br />
+
+      <label>
+        <input
+          type="checkbox"
+          checked={settings.killSwitch}
+          onChange={(e) => handleChange("killSwitch", e.target.checked)}
+        />
+        Emergency Kill Switch
+      </label>
+
+      <br /><br />
+
+      <button onClick={save} style={{ padding: 10 }}>
+        Save Changes
+      </button>
+    </div>
+  );
+}

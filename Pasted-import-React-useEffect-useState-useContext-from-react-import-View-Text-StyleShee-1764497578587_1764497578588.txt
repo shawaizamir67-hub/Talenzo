@@ -1,0 +1,206 @@
+import React, { useEffect, useState, useContext } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Image,
+  TouchableOpacity,
+  ScrollView,
+} from "react-native";
+import { db, auth } from "../firebase/firebaseConfig";
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+} from "firebase/firestore";
+import { ThemeContext } from "../context/themeContext";
+import { lightColors, darkColors } from "../theme/colors";
+import { isBoostActive } from "../firebase/boostService";
+import { timeAgo } from "../utils/timeAgo";
+
+export default function ExploreScreen({ navigation }) {
+  const { theme } = useContext(ThemeContext);
+  const colors = theme === "dark" ? darkColors : lightColors;
+
+  const [users, setUsers] = useState([]);
+  const [popularTalents, setPopularTalents] = useState([]);
+
+  useEffect(() => {
+    loadExploreData();
+  }, []);
+
+  async function loadExploreData() {
+    const snap = await getDocs(collection(db, "users"));
+
+    let arr = [];
+    let talentsMap = {};
+
+    snap.forEach((docx) => {
+      const u = docx.data();
+      if (u.uid === auth.currentUser?.uid) return;
+
+      // collect talents for trending list
+      u.giveSkills?.forEach((t) => {
+        talentsMap[t] = (talentsMap[t] || 0) + 1;
+      });
+
+      arr.push({
+        id: docx.id,
+        ...u,
+      });
+    });
+
+    // Trending talents sorted
+    let sortedTalents = Object.entries(talentsMap)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+
+    setPopularTalents(sortedTalents);
+    setUsers(arr);
+  }
+
+  const renderUserCard = ({ item }) => {
+    const boosted = isBoostActive(item);
+
+    return (
+      <TouchableOpacity
+        style={[styles.card, { backgroundColor: colors.card }]}
+        onPress={() =>
+          navigation.navigate("Profile", { profileId: item.id })
+        }
+      >
+        <Image
+          source={{
+            uri: item.photoUrl || "https://via.placeholder.com/150",
+          }}
+          style={styles.avatar}
+        />
+
+        {boosted && (
+          <Text style={styles.boostBadge}>🔥 Boosted</Text>
+        )}
+
+        <Text style={[styles.name, { color: colors.text }]}>
+          {item.name || "User"}
+        </Text>
+
+        <Text style={{ color: colors.subtext, fontSize: 12 }}>
+          {item.giveSkills?.slice(0, 2).join(", ")}
+        </Text>
+
+        <Text style={{ color: colors.subtext, fontSize: 11 }}>
+          Active {timeAgo(item.lastSeen)}
+        </Text>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        🔥 Featured Users
+      </Text>
+
+      <FlatList
+        data={users
+          .sort((a, b) => {
+            const boostA = isBoostActive(a) ? 1 : 0;
+            const boostB = isBoostActive(b) ? 1 : 0;
+            return boostB - boostA; // boosted first
+          })
+          .slice(0, 10)}
+        keyExtractor={(i) => i.id}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        renderItem={renderUserCard}
+        style={{ marginBottom: 20 }}
+      />
+
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        📈 Trending Talents
+      </Text>
+
+      {popularTalents.map((t, idx) => (
+        <View
+          key={idx}
+          style={[
+            styles.trendingItem,
+            { borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.trendingName, { color: colors.text }]}>
+            {t.name}
+          </Text>
+          <Text style={{ color: colors.subtext }}>
+            {t.count} people offer this
+          </Text>
+        </View>
+      ))}
+
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        🌍 People Near You
+      </Text>
+
+      <FlatList
+        data={users.slice(0, 20)}
+        keyExtractor={(i) => i.id}
+        numColumns={2}
+        renderItem={renderUserCard}
+        scrollEnabled={false}
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    marginLeft: 15,
+    marginBottom: 10,
+    marginTop: 10,
+  },
+  card: {
+    width: 150,
+    marginHorizontal: 10,
+    marginBottom: 15,
+    borderRadius: 12,
+    padding: 10,
+    alignItems: "center",
+  },
+  avatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    marginBottom: 6,
+  },
+  name: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  trendingItem: {
+    padding: 12,
+    borderWidth: 1,
+    borderRadius: 10,
+    marginHorizontal: 15,
+    marginBottom: 10,
+  },
+  trendingName: {
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  boostBadge: {
+    backgroundColor: "#FF9800",
+    color: "#fff",
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    fontSize: 11,
+    alignSelf: "center",
+    marginBottom: 5,
+  },
+});

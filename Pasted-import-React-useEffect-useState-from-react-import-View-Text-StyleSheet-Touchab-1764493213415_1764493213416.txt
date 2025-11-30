@@ -1,0 +1,90 @@
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Alert,
+} from "react-native";
+import {
+  initIAP,
+  buyProduct,
+  restorePurchase,
+} from "../firebase/purchaseService";
+import { loadProfile } from "../firebase/profileService";
+
+export default function UpgradeScreen() {
+  const [purchased, setPurchased] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const user = await loadProfile();
+      setPurchased(user.purchased || false);
+
+      initIAP((success: boolean) => {
+        if (success) {
+          Alert.alert("Success!", "Unlimited talents unlocked.");
+          setPurchased(true);
+        }
+      });
+    })();
+  }, []);
+
+  if (purchased)
+    return (
+      <View style={styles.container}>
+        <Text style={styles.header}>You already unlocked Unlimited Talents 🎉</Text>
+        <Text style={styles.sub}>Enjoy ad-free experience.</Text>
+      </View>
+    );
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.header}>Unlock Unlimited Talents</Text>
+      <Text style={styles.sub}>
+        • Add unlimited skills{"\n"}
+        • No ads{"\n"}
+        • Lifetime unlock{"\n"}
+        • One-time payment
+      </Text>
+
+      <TouchableOpacity style={styles.btn} onPress={buyProduct}>
+        <Text style={styles.btnTxt}>Unlock for $2.99</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.btn, { backgroundColor: "#999" }]}
+        onPress={async () => {
+          const restored = await restorePurchase();
+          Alert.alert(
+            restored ? "Restored!" : "Nothing to restore."
+          );
+        }}
+      >
+        <Text style={styles.btnTxt}>Restore Purchase</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 20, justifyContent: "center" },
+  header: { fontSize: 26, fontWeight: "700", textAlign: "center" },
+  sub: {
+    fontSize: 16,
+    marginTop: 12,
+    textAlign: "center",
+    color: "#444",
+  },
+  btn: {
+    backgroundColor: "#42A5F5",
+    padding: 16,
+    borderRadius: 10,
+    marginTop: 24,
+  },
+  btnTxt: {
+    color: "#fff",
+    fontWeight: "700",
+    textAlign: "center",
+  },
+});

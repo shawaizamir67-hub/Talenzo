@@ -1,0 +1,194 @@
+import React, { useEffect, useState } from "react";
+import { db } from "./firebaseConfig";
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+} from "firebase/firestore";
+
+import {
+  Line,
+  Pie,
+  Bar
+} from "react-chartjs-2";
+
+import {
+  Chart as ChartJS,
+  LineElement,
+  BarElement,
+  PointElement,
+  ArcElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip,
+  Legend,
+} from "chart.js";
+
+ChartJS.register(
+  LineElement,
+  BarElement,
+  PointElement,
+  ArcElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip,
+  Legend
+);
+
+export default function AnalyticsDashboard() {
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [newToday, setNewToday] = useState(0);
+  const [activeToday, setActiveToday] = useState(0);
+  const [matches, setMatches] = useState(0);
+  const [reports, setReports] = useState(0);
+  const [dailySignups, setDailySignups] = useState([]);
+  const [talentStats, setTalentStats] = useState([]);
+  const [cityStats, setCityStats] = useState([]);
+
+  useEffect(() => {
+    loadData();
+    const interval = setInterval(loadData, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
+  async function loadData() {
+    const now = new Date();
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const usersSnap = await getDocs(collection(db, "users"));
+    const reportsSnap = await getDocs(collection(db, "reports"));
+    const matchesSnap = await getDocs(collection(db, "matches"));
+
+    let total = 0;
+    let today = 0;
+    let todayActive = 0;
+    let daysMap = {};
+    let talentsMap = {};
+    let citiesMap = {};
+
+    usersSnap.forEach((d) => {
+      const u = d.data();
+      total++;
+
+      if (u.createdAt && u.createdAt >= startOfDay.getTime()) {
+        today++;
+      }
+
+      if (u.lastSeen && u.lastSeen >= startOfDay.getTime()) {
+        todayActive++;
+      }
+
+      const dateKey = new Date(u.createdAt).toLocaleDateString();
+      daysMap[dateKey] = (daysMap[dateKey] || 0) + 1;
+
+      u.giveSkills?.forEach((t) => {
+        talentsMap[t] = (talentsMap[t] || 0) + 1;
+      });
+
+      const city = u.city || "Unknown";
+      citiesMap[city] = (citiesMap[city] || 0) + 1;
+    });
+
+    setTotalUsers(total);
+    setNewToday(today);
+    setActiveToday(todayActive);
+
+    setReports(reportsSnap.size);
+    setMatches(matchesSnap.size);
+
+    setDailySignups(Object.entries(daysMap));
+    setTalentStats(Object.entries(talentsMap));
+    setCityStats(Object.entries(citiesMap));
+  }
+
+  return (
+    <div style={{ padding: 30 }}>
+      <h1>Talenzo Admin+ — Analytics</h1>
+
+      {/* Stats Boxes */}
+      <div style={{ display: "flex", gap: 20, marginTop: 20 }}>
+        <StatCard title="Total Users" value={totalUsers} />
+        <StatCard title="New Users Today" value={newToday} />
+        <StatCard title="Active Today" value={activeToday} />
+        <StatCard title="Total Matches" value={matches} />
+        <StatCard title="Reports Filed" value={reports} />
+      </div>
+
+      <div style={{ display: "flex", marginTop: 40 }}>
+        <div style={{ flex: 2, marginRight: 20 }}>
+          <h2>Daily Signups</h2>
+          <Line
+            data={{
+              labels: dailySignups.map((d) => d[0]),
+              datasets: [
+                {
+                  label: "Signups",
+                  data: dailySignups.map((d) => d[1]),
+                  borderColor: "#42A5F5",
+                  backgroundColor: "rgba(66,165,245,0.3)",
+                },
+              ],
+            }}
+          />
+        </div>
+
+        <div style={{ flex: 1 }}>
+          <h2>Popular Talents</h2>
+          <Pie
+            data={{
+              labels: talentStats.map((t) => t[0]),
+              datasets: [
+                {
+                  data: talentStats.map((t) => t[1]),
+                  backgroundColor: [
+                    "#42A5F5",
+                    "#FF9800",
+                    "#66BB6A",
+                    "#EF5350",
+                    "#AB47BC",
+                    "#29B6F6",
+                  ],
+                },
+              ],
+            }}
+          />
+        </div>
+      </div>
+
+      <div style={{ marginTop: 40 }}>
+        <h2>Users by City</h2>
+        <Bar
+          data={{
+            labels: cityStats.map((c) => c[0]),
+            datasets: [
+              {
+                label: "Users",
+                data: cityStats.map((c) => c[1]),
+                backgroundColor: "#FF9800",
+              },
+            ],
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ title, value }) {
+  return (
+    <div
+      style={{
+        flex: 1,
+        background: "#f0f0f0",
+        padding: 20,
+        borderRadius: 12,
+        textAlign: "center",
+      }}
+    >
+      <h2>{value}</h2>
+      <p>{title}</p>
+    </div>
+  );
+}
